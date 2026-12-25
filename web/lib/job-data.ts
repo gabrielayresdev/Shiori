@@ -16,6 +16,9 @@ export const REMOTES = ['remote', 'hybrid', 'onsite'] as const;
 // RF18: statuses whose shown deadline is the current step's date.
 export const STEP_STATUSES = ['applied', 'in_process', 'interview', 'offer'] as const;
 
+// RF17: why an assistant archived the job.
+export type ArchiveReason = 'expired' | 'other';
+
 export type Status = (typeof STATUSES)[number];
 export type Seniority = (typeof SENIORITIES)[number];
 export type Contract = (typeof CONTRACTS)[number];
@@ -125,6 +128,9 @@ export type ApplicationDetail = {
   rawText: string | null;
   createdAt: string;
   lastEventAt: string;
+  // RF17: null unless archived through the MCP server.
+  archivedAt: string | null;
+  archiveReason: ArchiveReason | null;
   stale: boolean;
   expired: boolean;
 };

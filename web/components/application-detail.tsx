@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { ApplicationContacts } from '@/components/application-contacts';
 import { ApplicationExperiments } from '@/components/application-experiments';
+import { ArchivedNotice } from '@/components/archived-notice';
 import { CopyButton } from '@/components/copy-button';
 import { DateEditor } from '@/components/date-editor';
 import { DeleteApplication } from '@/components/delete-application';
@@ -117,6 +118,14 @@ export function ApplicationDetail({ id }: { id: number }) {
               Tentar de novo
             </Button>
           </div>
+        )}
+        {app.archivedAt && (
+          <ArchivedNotice
+            applicationId={app.id}
+            archivedAt={app.archivedAt}
+            reason={app.archiveReason}
+            onChanged={reload}
+          />
         )}
         <Details app={app} onChanged={reload} />
         {app.rawText && <JobDescription id={app.id} text={app.rawText} />}

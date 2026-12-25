@@ -150,6 +150,13 @@ export function ApplicationsFilters({ filters: current }: { filters: Application
           />
           Esconder paradas e vencidas
         </Label>
+        <Label className="font-normal">
+          <Checkbox
+            checked={filters.archived}
+            onCheckedChange={(checked) => apply({ ...filters, archived: checked })}
+          />
+          Arquivadas
+        </Label>
         {hasFilters(filters) && (
           <Button
             variant="ghost"

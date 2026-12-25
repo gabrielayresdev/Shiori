@@ -35,7 +35,7 @@ type Props = {
   initial: JobData | null;
   // The job text sent to the LLM, saved with the application.
   rawText?: string;
-  onDuplicate: (applicationId: number) => void;
+  onDuplicate: (applicationId: number, archived: boolean) => void;
 };
 
 export function JobForm({ url, initial, rawText, onDuplicate }: Props) {
@@ -89,9 +89,10 @@ export function JobForm({ url, initial, rawText, onDuplicate }: Props) {
       reason?: string;
       code?: string;
       applicationId?: number;
+      archived?: boolean;
     };
     if (res.status === 409 && json.applicationId !== undefined) {
-      onDuplicate(json.applicationId);
+      onDuplicate(json.applicationId, json.archived ?? false);
       return;
     }
     if (!res.ok || json.id === undefined) {

@@ -126,6 +126,10 @@ model Application {
   raw                Json?
   lastEventAt        DateTime             @default(now()) @map("last_event_at") @db.Timestamptz(3)
   createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  // RF17: archived through the MCP server. Not a status: hidden from the list
+  // until restored. The reason is an ARCHIVE_REASONS value.
+  archivedAt         DateTime?            @map("archived_at") @db.Timestamptz
+  archiveReason      String?              @map("archive_reason")
   events             Event[]
   // RF12: recruiters and other people named for this job.
   contacts           Contact[]

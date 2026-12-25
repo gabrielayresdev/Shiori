@@ -75,6 +75,16 @@ export class ApplicationsController {
     await this.applications.remove(session.user.id, id);
   }
 
+  // RF17: brings back a job archived through the MCP server.
+  @Post(':id/restore')
+  @HttpCode(204)
+  async restore(
+    @Session() session: UserSession,
+    @Param('id', new ZodValidationPipe(ApplicationIdSchema)) id: number,
+  ) {
+    await this.applications.restore(session.user.id, id);
+  }
+
   @Post(':id/transitions')
   async transition(
     @Session() session: UserSession,
