@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONTRACTS, REMOTES, SENIORITIES } from '../applications/application.constants.js';
+import { ARCHIVE_REASONS, CONTRACTS, REMOTES, SENIORITIES } from '../applications/application.constants.js';
 import { RouteIdSchema } from '../common/route-id.js';
 import { text } from '../common/text.js';
 
@@ -9,6 +9,15 @@ export const CreateMcpKeySchema = z.strictObject({ name: text(1, 100) });
 export type CreateMcpKey = z.infer<typeof CreateMcpKeySchema>;
 
 export const McpKeyIdSchema = RouteIdSchema;
+
+// archive_job input.
+export const ArchiveJobInputShape = {
+  // Capped at Postgres int4, like RouteIdSchema.
+  applicationId: z.number().int().min(1).max(2_147_483_647).describe('Job id.'),
+  reason: z
+    .enum(ARCHIVE_REASONS)
+    .describe('expired: the posting is closed or no longer available; other: anything else.'),
+};
 
 // save_job input as the assistant sees it (JSON Schema built by the SDK), so
 // no transforms here. Optional fields may be left out or null; the handler

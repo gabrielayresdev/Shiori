@@ -21,8 +21,8 @@ export class ExtractionService {
     const extractor = await this.llmFactory.forUser(userId);
     // source/externalId always come from the URL, even for pasted text.
     const { fetcher, url, source, externalId } = this.resolver.resolve(body.url);
-    const duplicateId = await this.applications.findDuplicateId(userId, source, externalId);
-    if (duplicateId !== null) throw new DuplicateApplicationError(duplicateId);
+    const existing = await this.applications.findDuplicate(userId, source, externalId);
+    if (existing) throw new DuplicateApplicationError(existing.id, existing.archived);
 
     const text = body.text ? truncateText(body.text, MAX_TEXT_CHARS) : await fetcher.fetch(url);
     const data = await extractor.extract(text);

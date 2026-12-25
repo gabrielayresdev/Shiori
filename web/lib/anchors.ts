@@ -6,7 +6,8 @@ export const TABLE_MIN_WIDTH = '(min-width: 48rem)'; // Tailwind's md breakpoint
 export const rowAnchorId = (id: number) => `app-${id}`;
 export const cardAnchorId = (id: number) => `app-card-${id}`;
 
-export function applicationHref(id: number): string {
+// An archived application is only listed under its filter (RF17).
+export function applicationHref(id: number, archived = false): string {
   const anchor = window.matchMedia(TABLE_MIN_WIDTH).matches ? rowAnchorId(id) : cardAnchorId(id);
-  return `/#${anchor}`;
+  return `/${archived ? '?archived=1' : ''}#${anchor}`;
 }

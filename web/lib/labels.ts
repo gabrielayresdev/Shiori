@@ -1,6 +1,6 @@
 // Translations of backend codes to the Portuguese shown on the site.
 import type { ExperimentStage, ExperimentStatus } from '@/lib/experiments';
-import type { Contract, Remote, Seniority, Status } from '@/lib/job-data';
+import type { ArchiveReason, Contract, Remote, Seniority, Status } from '@/lib/job-data';
 
 export const AUTH_ERROR_LABEL: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: 'Email ou senha incorretos.',
@@ -215,6 +215,16 @@ export function experimentErrorMessage(body: { reason?: string; code?: string })
 
 // RF17.
 export const SAVED_BY_AI_LABEL = 'Salva via IA';
+
+export const ARCHIVE_REASON_LABEL: Record<ArchiveReason, string> = {
+  expired: 'vaga expirada',
+  other: 'outro',
+};
+
+export function restoreErrorMessage(body: { reason?: string; code?: string }): string {
+  const key = body.reason ?? body.code;
+  return (key && TRANSITION_ERROR_LABEL[key]) || 'Não foi possível restaurar. Tente de novo.';
+}
 
 export const MCP_KEY_ERROR_LABEL: Record<string, string> = {
   invalid_body: 'Nome inválido. Use de 1 a 100 caracteres.',

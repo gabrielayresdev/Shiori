@@ -3,6 +3,8 @@
 > Plano do servidor MCP remoto em `/api/mcp`, com chaves pessoais em `/settings`.
 > Complementa o [PRD](PRD.md) (§3, §5, §6, §9, §10, §13). Onde este documento diverge do PRD, a divergência foi decidida na discussão de 15/12/2026 e está listada em [Mudanças no PRD](#11-mudanças-no-prd-e-no-claudemd). Principais pontos: o SDK oficial em modo sem estado (D1), a entrada do `save_job` com campos opcionais validada pelo `CreateApplicationSchema` (D4), o `GET /settings/mcp-keys` devolvendo a URL do servidor (D9) e a validação em produção com um conector do claude.ai (D11).
 
+> **Atualização (25/12/2026):** a tool `archive_job` entrou depois deste plano (D17). A IA pode tirar uma vaga da lista, mas nunca apagá-la.
+
 ---
 
 ## 1. Escopo
@@ -36,6 +38,7 @@
 | D14 | Limites | Nome com `text(1, 100)`, repetido permitido, sem limite de quantidade de chaves. | App pessoal. O nome só identifica a chave. |
 | D15 | Módulo | `api/src/mcp/`: `mcp-keys.service.ts`, `mcp-keys.controller.ts` (`/settings/mcp-keys`), `mcp-key.guard.ts`, `mcp.controller.ts`, `mcp-tools.ts` (monta o `McpServer`), `mcp.schema.ts`, `mcp.module.ts`. O `ApplicationsModule` exporta o `ApplicationsService` e o `JobSourceResolver` vem do `JobSourcesModule`. | PRD §4. Sem abstração nova. |
 | D16 | Troca de senha | Trocar a senha (`hooks.after` do Better Auth em `/change-password`) e o script `reset-password` apagam todas as chaves do MCP do usuário. O card da senha e o das chaves avisam. | Achado da revisão de 15/12/2026, decidido pelo usuário: uma chave criada a partir de uma sessão roubada não pode sobreviver à recuperação da conta. |
+| D17 | `archive_job` | Entrada `{ applicationId, reason: 'expired' \| 'other' }`. Grava `archived_at` e `archive_reason` em `applications`, só em vagas `saved` (senão, `not_saved`). Repetir não muda nada. Só o site restaura (`POST /applications/:id/restore`). A dedup continua valendo para as arquivadas. | Decisão do usuário: como é a IA que remove, precisa ter volta. Não virou status para não mexer na `transition()`, na atividade nem nos experimentos. A dedup impede a IA de salvar de novo uma vaga removida. |
 
 ## 3. Fluxo
 ```
@@ -88,7 +91,8 @@ Erros das chaves: `400 { reason: 'invalid_body' }`, `404 { reason: 'mcp_key_not_
 | Tool | Entrada | Resultado |
 |---|---|---|
 | `list_saved_jobs` | — | `{ jobs: [{ id, company, title, deadline, remote, url, savedByAi }] }` |
-| `save_job` | `{ url, company, title, seniority?, contract?, location?, remote?, stack?, deadline?, notes?, rawText? }` (os opcionais aceitam `null`; enums no JSON Schema) | `{ applicationId }`, `{ duplicate: true, applicationId }` ou `isError` com `{ reason: 'invalid_body' \| 'invalid_url' \| 'internal_error' }`. Entrada fora do schema do tool (enum inválido, campo obrigatório ausente) é recusada pelo próprio SDK, também com `isError` |
+| `save_job` | `{ url, company, title, seniority?, contract?, location?, remote?, stack?, deadline?, notes?, rawText? }` (os opcionais aceitam `null`; enums no JSON Schema) | `{ applicationId }`, `{ duplicate: true, applicationId, archived }` ou `isError` com `{ reason: 'invalid_body' \| 'invalid_url' \| 'internal_error' }`. Entrada fora do schema do tool (enum inválido, campo obrigatório ausente) é recusada pelo próprio SDK, também com `isError` |
+| `archive_job` | `{ applicationId, reason }` | `{ archived: true, applicationId }` ou `isError` com `{ reason: 'application_not_found' \| 'not_saved' \| 'internal_error' }` |
 
 ## 6. Backend
 - `prisma/schema.prisma` + migration `mcp_keys`.
