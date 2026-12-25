@@ -27,7 +27,7 @@ type State =
   | { kind: 'review'; data: JobData; text: string }
   | { kind: 'paste'; reason: string }
   | { kind: 'manual'; text?: string }
-  | { kind: 'duplicate'; applicationId: number }
+  | { kind: 'duplicate'; applicationId: number; archived: boolean }
   | { kind: 'settings'; reason: string }
   // `pasted`: the failed attempt used pasted text, so the paste form stays.
   | { kind: 'error'; message: string; pasted: boolean };
@@ -69,6 +69,7 @@ export function ImportFlow() {
       reason?: string;
       code?: string;
       applicationId?: number;
+      archived?: boolean;
     };
     if (res.ok && body.data) {
       setState({ kind: 'review', data: body.data, text: body.text ?? '' });
@@ -76,7 +77,11 @@ export function ImportFlow() {
     }
     const reason = body.reason ?? '';
     if (res.status === 409 && body.applicationId !== undefined) {
-      setState({ kind: 'duplicate', applicationId: body.applicationId });
+      setState({
+        kind: 'duplicate',
+        applicationId: body.applicationId,
+        archived: body.archived ?? false,
+      });
     } else if (SETTINGS_REASONS.has(reason)) {
       setState({ kind: 'settings', reason });
     } else if (PASTE_REASONS.has(reason)) {
@@ -188,9 +193,12 @@ export function ImportFlow() {
 
       {state.kind === 'duplicate' && (
         <p className="text-sm" role="status">
-          Você já salvou esta vaga.{' '}
+          {state.archived ? 'Esta vaga está arquivada.' : 'Você já salvou esta vaga.'}{' '}
           {/* A plain link: a full navigation makes :target highlight the item. */}
-          <a href={applicationHref(state.applicationId)} className="underline underline-offset-4">
+          <a
+            href={applicationHref(state.applicationId, state.archived)}
+            className="underline underline-offset-4"
+          >
             Ver candidatura
           </a>
         </p>
@@ -242,7 +250,9 @@ export function ImportFlow() {
             url={url.trim()}
             initial={state.data}
             rawText={state.text}
-            onDuplicate={(applicationId) => setState({ kind: 'duplicate', applicationId })}
+            onDuplicate={(applicationId, archived) =>
+              setState({ kind: 'duplicate', applicationId, archived })
+            }
           />
         </div>
       )}
@@ -256,7 +266,9 @@ export function ImportFlow() {
             url={url.trim()}
             initial={null}
             rawText={state.text}
-            onDuplicate={(applicationId) => setState({ kind: 'duplicate', applicationId })}
+            onDuplicate={(applicationId, archived) =>
+              setState({ kind: 'duplicate', applicationId, archived })
+            }
           />
         </div>
       )}

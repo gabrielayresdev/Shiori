@@ -94,7 +94,11 @@ async function ApplicationsList({ searchParams }: { searchParams: SearchParams }
   if (applications.length === 0 && !hasFilters(filters)) {
     return (
       <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground">
-        Nenhuma candidatura ainda. Importe a primeira vaga.
+        Nenhuma candidatura por aqui. Importe uma vaga ou veja as{' '}
+        <Link href="/?archived=1" className="underline underline-offset-4">
+          arquivadas
+        </Link>
+        .
       </p>
     );
   }

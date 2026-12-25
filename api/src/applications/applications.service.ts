@@ -5,6 +5,7 @@ import {
   EventNotFoundError,
   InvalidAssignmentError,
   InvalidTransitionError,
+  NotArchivableError,
 } from '../common/errors.js';
 import { type ActorType, Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { assignVariants } from '../experiments/assignments.js';
@@ -12,6 +13,7 @@ import type { TransitionAssignments } from '../experiments/experiments.schema.js
 import { experimentsForApplication } from '../experiments/experiments.service.js';
 import { JobSourceResolver } from '../job-sources/job-source.resolver.js';
 import {
+  type ArchiveReason,
   MANUAL_DECISIONS,
   type Status,
   STEP_STATUSES,
@@ -34,12 +36,13 @@ export class ApplicationsService {
     private readonly resolver: JobSourceResolver,
   ) {}
 
-  async findDuplicateId(userId: string, source: string, externalId: string) {
+  // An archived application still counts, so a removed job isn't saved again.
+  async findDuplicate(userId: string, source: string, externalId: string) {
     const existing = await this.prisma.application.findUnique({
       where: { userId_source_externalId: { userId, source, externalId } },
-      select: { id: true },
+      select: { id: true, archivedAt: true },
     });
-    return existing?.id ?? null;
+    return existing ? { id: existing.id, archived: existing.archivedAt !== null } : null;
   }
 
   // Creating a row with the default 'saved' status is not a status change, so
@@ -88,8 +91,8 @@ export class ApplicationsService {
     } catch (error) {
       // The /extract check can't prevent a race; the unique key settles it.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const id = await this.findDuplicateId(userId, source, externalId);
-        if (id !== null) throw new DuplicateApplicationError(id);
+        const existing = await this.findDuplicate(userId, source, externalId);
+        if (existing) throw new DuplicateApplicationError(existing.id, existing.archived);
       }
       throw error;
     }
@@ -99,7 +102,9 @@ export class ApplicationsService {
   // order (status groups) runs here, since orderBy can't express it.
   async list(userId: string, query: ListApplicationsQuery) {
     const now = new Date();
-    const and: Prisma.ApplicationWhereInput[] = [{ userId }];
+    const and: Prisma.ApplicationWhereInput[] = [
+      { userId, archivedAt: query.archived ? { not: null } : null },
+    ];
     if (query.status.length > 0) and.push({ status: { in: query.status } });
     if (query.hideStale) and.push({ NOT: flaggedWhere(now) });
     if (query.deadlineWithin !== undefined) {
@@ -208,6 +213,8 @@ export class ApplicationsService {
         raw: true,
         createdAt: true,
         lastEventAt: true,
+        archivedAt: true,
+        archiveReason: true,
         events: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select: EVENT_SELECT },
         contacts: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: CONTACT_SELECT },
       },
@@ -275,6 +282,32 @@ export class ApplicationsService {
     if (count === 0) throw new ApplicationNotFoundError(`application ${id} not found`);
   }
 
+  // RF17: hides a saved job from the lists; restore() brings it back. Not a
+  // status change: it writes no event and never touches status or
+  // last_event_at. Archiving twice keeps the first date and reason.
+  async archive(userId: string, id: number, reason: ArchiveReason) {
+    const { count } = await this.prisma.application.updateMany({
+      where: { id, userId, status: 'saved', archivedAt: null },
+      data: { archivedAt: new Date(), archiveReason: reason },
+    });
+    if (count > 0) return;
+    const app = await this.prisma.application.findFirst({
+      where: { id, userId },
+      select: { archivedAt: true },
+    });
+    if (!app) throw new ApplicationNotFoundError(`application ${id} not found`);
+    if (app.archivedAt === null) throw new NotArchivableError(`application ${id} is not saved`);
+  }
+
+  // RF17: undoes archive(). Restoring one that isn't archived changes nothing.
+  async restore(userId: string, id: number) {
+    const { count } = await this.prisma.application.updateMany({
+      where: { id, userId },
+      data: { archivedAt: null, archiveReason: null },
+    });
+    if (count === 0) throw new ApplicationNotFoundError(`application ${id} not found`);
+  }
+
   // The only way to change an application's status (PRD §9). Validates against
   // TRANSITIONS, protects the user's rejected/offer from automations, and
   // writes status, last_event_at, applied_at and the event in one transaction.
@@ -333,6 +366,9 @@ export class ApplicationsService {
         data: {
           status: to,
           lastEventAt: now,
+          // RF17: a job that moves on is no longer archived.
+          archivedAt: null,
+          archiveReason: null,
           ...(to === 'applied' ? { appliedAt: todayInAppTz(now) } : {}),
         },
       });

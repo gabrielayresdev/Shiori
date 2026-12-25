@@ -19,6 +19,10 @@ export type Contract = (typeof CONTRACTS)[number];
 export const REMOTES = ['remote', 'hybrid', 'onsite'] as const;
 export type Remote = (typeof REMOTES)[number];
 
+// RF17: why a job was archived.
+export const ARCHIVE_REASONS = ['expired', 'other'] as const;
+export type ArchiveReason = (typeof ARCHIVE_REASONS)[number];
+
 // Allowed status changes (PRD §9). transition() is the only place that applies them.
 export const TRANSITIONS: Record<Status, readonly Status[]> = {
   saved: ['applied', 'rejected'],

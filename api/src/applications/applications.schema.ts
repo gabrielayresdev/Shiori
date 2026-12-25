@@ -46,6 +46,11 @@ export const ListApplicationsQuerySchema = z.object({
     .enum(['1', 'true', '0', 'false'])
     .optional()
     .transform((value) => value === '1' || value === 'true'),
+  // RF17: lists only the archived applications; otherwise they are left out.
+  archived: z
+    .enum(['1', 'true', '0', 'false'])
+    .optional()
+    .transform((value) => value === '1' || value === 'true'),
   // Shown deadline (RF18: job deadline for saved, step date for the active
   // statuses) between today and today + N days.
   deadlineWithin: z.coerce.number().int().min(1).max(365).optional(),

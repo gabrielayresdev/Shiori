@@ -34,12 +34,18 @@ export class InvalidUrlError extends DomainError {
 export class DuplicateApplicationError extends DomainError {
   readonly status = HttpStatus.CONFLICT;
   readonly reason = 'duplicate';
-  readonly details: { applicationId: number };
+  readonly details: { applicationId: number; archived: boolean };
 
-  constructor(applicationId: number) {
+  constructor(applicationId: number, archived: boolean) {
     super(`application ${applicationId} already exists`);
-    this.details = { applicationId };
+    this.details = { applicationId, archived };
   }
+}
+
+// RF17: only a job still in 'saved' can be archived.
+export class NotArchivableError extends DomainError {
+  readonly status = HttpStatus.CONFLICT;
+  readonly reason = 'not_saved';
 }
 
 export class LlmNotConfiguredError extends DomainError {
