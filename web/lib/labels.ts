@@ -29,6 +29,12 @@ export const PROVIDER_LABEL: Record<string, string> = {
   gemini: 'Google Gemini',
 };
 
+// Header of the LLM card, shared by its loading, error and loaded states.
+export const LLM_CARD = {
+  title: 'Modelo de LLM',
+  description: 'Usado para extrair os dados das vagas.',
+};
+
 export const LLM_SETTINGS_ERROR_LABEL: Record<string, string> = {
   invalid_api_key: 'A chave foi recusada pelo provedor. Confira e tente de novo.',
   provider_unavailable: 'Não foi possível validar a chave agora. Tente de novo em instantes.',
@@ -138,7 +144,7 @@ export const EXTRACT_ERROR_LABEL: Record<string, string> = {
   // any site that links there, so the message doesn't vouch for the source).
   handoff: 'Texto recebido por um link de importação. Confira o link e o texto antes de clicar em Extrair dados.',
   handoff_no_url:
-    'Texto recebido sem o link da vaga. Cole o link da vaga acima, confira o texto e clique em Extrair dados.',
+    'Texto recebido sem o link da vaga. Cole o link da vaga, confira o texto e clique em Extrair dados.',
   blocked: 'O site bloqueou a leitura automática. Cole o texto da vaga abaixo.',
   empty: 'Não deu para ler a vaga nesta página (ela depende de JavaScript). Cole o texto abaixo.',
   not_found:

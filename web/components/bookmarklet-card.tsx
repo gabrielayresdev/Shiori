@@ -13,13 +13,13 @@ export function BookmarkletCard() {
   }, []);
 
   return (
-    <div className="grid gap-3 text-sm">
+    <div className="grid gap-3 t-small">
       <a
         ref={link}
         href="#"
         // Clicking it here would run it on Shiori itself; it is meant to be dragged.
         onClick={(event) => event.preventDefault()}
-        className="justify-self-start rounded-md border border-border bg-sunken px-3 py-1.5 font-medium"
+        className="justify-self-start inline-flex h-[34px] cursor-grab items-center rounded-lg border border-border-strong bg-card px-3 font-medium hover:bg-sunken"
         title="Arraste para a barra de favoritos"
       >
         Enviar ao Shiori

@@ -6,9 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { type Control, Controller, useFieldArray, useForm } from 'react-hook-form';
 import { ContactFieldset } from '@/components/contact-fieldset';
+import { FormAlert } from '@/components/form-alert';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -35,10 +35,11 @@ type Props = {
   initial: JobData | null;
   // The job text sent to the LLM, saved with the application.
   rawText?: string;
+  onCancel: () => void;
   onDuplicate: (applicationId: number, archived: boolean) => void;
 };
 
-export function JobForm({ url, initial, rawText, onDuplicate }: Props) {
+export function JobForm({ url, initial, rawText, onCancel, onDuplicate }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const {
@@ -105,18 +106,21 @@ export function JobForm({ url, initial, rawText, onDuplicate }: Props) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
-      <div className="grid gap-1.5">
-        <Label htmlFor="url">Link da vaga</Label>
-        <Input id="url" value={url} readOnly className="text-muted-foreground" />
-      </div>
       <div className="grid gap-4 sm:grid-cols-2">
+        <FormField id="title" label="Cargo" error={errors.title?.message} {...register('title')} />
         <FormField
           id="company"
           label="Empresa"
           error={errors.company?.message}
           {...register('company')}
         />
-        <FormField id="title" label="Cargo" error={errors.title?.message} {...register('title')} />
+        <FormField
+          id="location"
+          label="Local"
+          error={errors.location?.message}
+          {...register('location')}
+        />
+        <EnumSelect control={control} name="remote" label="Modelo" labels={REMOTE_LABEL} />
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <EnumSelect
@@ -126,40 +130,42 @@ export function JobForm({ url, initial, rawText, onDuplicate }: Props) {
           labels={SENIORITY_LABEL}
         />
         <EnumSelect control={control} name="contract" label="Contrato" labels={CONTRACT_LABEL} />
-        <EnumSelect control={control} name="remote" label="Modelo" labels={REMOTE_LABEL} />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          id="location"
-          label="Local"
-          error={errors.location?.message}
-          {...register('location')}
-        />
         <FormField
           id="deadline"
           label="Prazo de inscrição"
           type="date"
+          className="num"
           error={errors.deadline?.message}
           {...register('deadline')}
         />
       </div>
       <FormField
+        id="url"
+        label="Link da vaga"
+        value={url}
+        readOnly
+        className="num bg-sunken text-muted-foreground"
+      />
+      <FormField
         id="stack"
-        label="Stack (separada por vírgula)"
+        label="Stack"
         placeholder="TypeScript, Node.js, PostgreSQL"
+        hint="Separe por vírgula."
         error={errors.stack?.message}
         {...register('stack')}
       />
       <div className="grid gap-1.5">
-        <Label htmlFor="notes">Notas</Label>
+        <Label htmlFor="notes" className="t-small font-medium">
+          Notas
+        </Label>
         <Textarea id="notes" rows={8} aria-invalid={!!errors.notes} {...register('notes')} />
-        {errors.notes && <p className="text-sm text-destructive">{errors.notes.message}</p>}
+        {errors.notes && <p className="text-xs text-shu-text">{errors.notes.message}</p>}
       </div>
 
       <fieldset className="grid gap-3">
         <legend className="t-small mb-1.5 font-medium">Contatos</legend>
         {contacts.fields.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nenhum contato.</p>
+          <p className="t-small text-muted-foreground">Nenhum contato.</p>
         )}
         {contacts.fields.map((field, index) => {
           const fieldErrors = errors.contacts?.[index];
@@ -204,14 +210,15 @@ export function JobForm({ url, initial, rawText, onDuplicate }: Props) {
         )}
       </fieldset>
 
-      {error && (
-        <p className="text-sm text-destructive" role="status">
-          {error}
-        </p>
-      )}
-      <Button type="submit" disabled={isSubmitting} className="justify-self-start">
-        {isSubmitting ? 'Salvando…' : 'Salvar candidatura'}
-      </Button>
+      {error && <FormAlert>{error}</FormAlert>}
+      <div className="flex justify-end gap-2 border-t pt-4">
+        <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Salvando…' : 'Salvar candidatura'}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -238,7 +245,9 @@ function EnumSelect({
   ];
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={name}>{label}</Label>
+      <Label htmlFor={name} className="t-small font-medium">
+        {label}
+      </Label>
       <Controller
         control={control}
         name={name}
