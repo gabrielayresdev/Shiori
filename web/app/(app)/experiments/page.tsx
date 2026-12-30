@@ -1,32 +1,60 @@
+import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { FormAlert } from '@/components/form-alert';
 import { NewExperiment } from '@/components/new-experiment';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ExperimentPill } from '@/components/status-pill';
+import { buttonVariants } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api';
+import { variantColor } from '@/lib/experiment-colors';
 import type { ExperimentListItem } from '@/lib/experiments';
-import { EXPERIMENT_STATUS_LABEL, experimentStageLabel } from '@/lib/labels';
+import { applicationsCountLabel, experimentStageLabel } from '@/lib/labels';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Experimentos · Shiori' };
 
+type SearchParams = PageProps<'/experiments'>['searchParams'];
+
 // RF14: list and create.
-export default function ExperimentsPage() {
+export default function ExperimentsPage({ searchParams }: PageProps<'/experiments'>) {
   return (
-    <section className="grid gap-4">
-      <div className="grid gap-1">
-        <h1 className="text-xl font-semibold">Experimentos</h1>
-        <p className="text-sm text-muted-foreground">
-          Compare abordagens de candidatura, como currículo escrito por você contra gerado por IA.
-        </p>
+    <section className="grid gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="grid gap-1">
+          <h1 className="t-h1">Experimentos</h1>
+          <p className="t-small text-muted-foreground">
+            Compare abordagens de candidatura, como currículo escrito por você contra gerado por IA.
+          </p>
+        </div>
+        <Suspense>
+          <NewExperimentLink searchParams={searchParams} />
+        </Suspense>
       </div>
-      <NewExperiment />
+      <Suspense>
+        <NewExperimentSection searchParams={searchParams} />
+      </Suspense>
       {/* Reads the session cookie, so it must stream behind a boundary. */}
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Carregando…</p>}>
+      <Suspense fallback={<p className="t-small text-muted-foreground">Carregando…</p>}>
         <ExperimentsList />
       </Suspense>
     </section>
   );
+}
+
+// Hidden while the form is open: one primary button per screen.
+async function NewExperimentLink({ searchParams }: { searchParams: SearchParams }) {
+  if ((await searchParams).new === '1') return null;
+  return (
+    <Link href="/experiments?new=1" className={buttonVariants()}>
+      <Plus aria-hidden />
+      Novo experimento
+    </Link>
+  );
+}
+
+async function NewExperimentSection({ searchParams }: { searchParams: SearchParams }) {
+  return (await searchParams).new === '1' ? <NewExperiment /> : null;
 }
 
 async function ExperimentsList() {
@@ -34,47 +62,60 @@ async function ExperimentsList() {
   if (!res.ok) {
     console.error(`Loading experiments failed (${res.status})`);
     return (
-      <p className="text-sm text-destructive">
+      <FormAlert>
         Não foi possível carregar os experimentos. Recarregue a página para tentar de novo.
-      </p>
+      </FormAlert>
     );
   }
   const { experiments } = (await res.json()) as { experiments: ExperimentListItem[] };
   if (experiments.length === 0) {
-    return <p className="text-muted-foreground">Nenhum experimento ainda.</p>;
+    return (
+      <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground">
+        Nenhum experimento ainda. Crie o primeiro para comparar duas abordagens.
+      </p>
+    );
   }
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2">
       {experiments.map((experiment) => (
-        <Link key={experiment.id} href={`/experiments/${experiment.id}`} className="group">
-          <Card className="h-full transition-colors group-hover:bg-muted/50">
-            <CardHeader>
-              <div className="flex items-start justify-between gap-2">
-                <CardTitle>{experiment.name}</CardTitle>
-                <Badge variant={experiment.status === 'active' ? 'default' : 'secondary'}>
-                  {EXPERIMENT_STATUS_LABEL[experiment.status]}
-                </Badge>
+        <li key={experiment.id} className="min-w-0">
+          <Link
+            href={`/experiments/${experiment.id}`}
+            className="grid h-full grid-cols-1 content-start gap-4 rounded-xl border bg-card p-5 transition-colors hover:bg-sunken/60"
+          >
+            <div className="grid gap-1">
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="t-h2 min-w-0 break-words">{experiment.name}</h2>
+                <ExperimentPill status={experiment.status} />
               </div>
-              <CardDescription>Etapa: {experimentStageLabel(experiment.stage)}</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-1">
-              {experiment.variants.map((variant) => (
-                <div key={variant.id} className="flex justify-between gap-2">
-                  <span className="truncate">
+              <p className="text-xs text-muted-foreground">
+                Etapa medida: {experimentStageLabel(experiment.stage).toLowerCase()} ·{' '}
+                {applicationsCountLabel(
+                  experiment.variants.reduce((sum, v) => sum + v.count, 0),
+                  false,
+                )}
+              </p>
+            </div>
+            <ul className="grid grid-cols-1 gap-1.5">
+              {experiment.variants.map((variant, i) => (
+                <li key={variant.id} className="flex items-center gap-2 t-small">
+                  <span
+                    aria-hidden
+                    className={cn('size-2.5 shrink-0 rounded-[2px]', variantColor(i))}
+                  />
+                  <span className="min-w-0 flex-1 truncate">
                     {variant.name}
                     {variant.description && (
                       <span className="text-muted-foreground"> · {variant.description}</span>
                     )}
                   </span>
-                  <span className="shrink-0 text-muted-foreground tabular-nums">
-                    {variant.count} {variant.count === 1 ? 'vaga' : 'vagas'}
-                  </span>
-                </div>
+                  <span className="num shrink-0">{variant.count}</span>
+                </li>
               ))}
-            </CardContent>
-          </Card>
-        </Link>
+            </ul>
+          </Link>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

@@ -5,6 +5,8 @@ import { Plus, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { FormAlert } from '@/components/form-alert';
+import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,6 +50,7 @@ export function ExperimentForm({ onDone }: { onDone: () => void }) {
     register,
     handleSubmit,
     getValues,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(ExperimentFormSchema), defaultValues: EMPTY });
   const variants = useFieldArray({ control, name: 'variants' });
@@ -81,24 +84,30 @@ export function ExperimentForm({ onDone }: { onDone: () => void }) {
       setError(experimentErrorMessage(await res.json().catch(() => ({}))));
       return;
     }
-    onDone();
+    close();
     router.refresh();
+  }
+
+  // Next keeps the page's state after navigating away: clear the form, so it
+  // is empty the next time it opens.
+  function close() {
+    reset(EMPTY);
+    onDone();
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
+      <FormField
+        id="experiment-name"
+        label="Nome"
+        placeholder="Ex.: Currículo: manual vs IA"
+        error={errors.name?.message}
+        {...register('name')}
+      />
       <div className="grid gap-1.5">
-        <Label htmlFor="experiment-name">Nome</Label>
-        <Input
-          id="experiment-name"
-          placeholder="Ex.: Currículo: manual vs IA"
-          aria-invalid={!!errors.name}
-          {...register('name')}
-        />
-        {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
-      </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor="experiment-hypothesis">Hipótese (opcional)</Label>
+        <Label htmlFor="experiment-hypothesis" className="t-small font-medium">
+          Hipótese (opcional)
+        </Label>
         <Textarea
           id="experiment-hypothesis"
           rows={2}
@@ -106,12 +115,12 @@ export function ExperimentForm({ onDone }: { onDone: () => void }) {
           aria-invalid={!!errors.hypothesis}
           {...register('hypothesis')}
         />
-        {errors.hypothesis && (
-          <p className="text-sm text-destructive">{errors.hypothesis.message}</p>
-        )}
+        {errors.hypothesis && <p className="text-xs text-shu-text">{errors.hypothesis.message}</p>}
       </div>
       <div className="grid gap-1.5">
-        <Label htmlFor="experiment-stage">Etapa</Label>
+        <Label htmlFor="experiment-stage" className="t-small font-medium">
+          Etapa
+        </Label>
         <Controller
           control={control}
           name="stage"
@@ -140,7 +149,7 @@ export function ExperimentForm({ onDone }: { onDone: () => void }) {
         </p>
       </div>
       <fieldset className="grid gap-2">
-        <legend className="mb-1.5 text-sm font-medium">Variantes</legend>
+        <legend className="mb-1.5 t-small font-medium">Variantes</legend>
         {variants.fields.map((field, index) => (
           <div key={field.id} className="grid gap-1">
             <div className="flex items-start gap-2">
@@ -169,7 +178,7 @@ export function ExperimentForm({ onDone }: { onDone: () => void }) {
               </Button>
             </div>
             {(errors.variants?.[index]?.name || errors.variants?.[index]?.description) && (
-              <p className="text-sm text-destructive">
+              <p className="text-xs text-shu-text">
                 {errors.variants[index]?.name?.message ??
                   errors.variants[index]?.description?.message}
               </p>
@@ -177,10 +186,10 @@ export function ExperimentForm({ onDone }: { onDone: () => void }) {
           </div>
         ))}
         {errors.variants?.root && (
-          <p className="text-sm text-destructive">{errors.variants.root.message}</p>
+          <p className="text-xs text-shu-text">{errors.variants.root.message}</p>
         )}
         {errors.variants?.message && (
-          <p className="text-sm text-destructive">{errors.variants.message}</p>
+          <p className="text-xs text-shu-text">{errors.variants.message}</p>
         )}
         {variants.fields.length < MAX_VARIANTS && (
           <Button
@@ -197,17 +206,13 @@ export function ExperimentForm({ onDone }: { onDone: () => void }) {
           </Button>
         )}
       </fieldset>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-2">
+      {error && <FormAlert>{error}</FormAlert>}
+      <div className="flex justify-end gap-2 border-t pt-4">
+        <Button type="button" variant="outline" disabled={isSubmitting} onClick={close}>
+          Cancelar
+        </Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Criando…' : 'Criar experimento'}
-        </Button>
-        <Button type="button" variant="ghost" onClick={onDone}>
-          Cancelar
         </Button>
       </div>
     </form>

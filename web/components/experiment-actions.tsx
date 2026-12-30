@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { FormAlert } from '@/components/form-alert';
 import { Button } from '@/components/ui/button';
 import type { ExperimentStatus } from '@/lib/experiments';
 import { experimentErrorMessage } from '@/lib/labels';
@@ -52,10 +53,10 @@ export function ExperimentActions({ id, status }: { id: number; status: Experime
   }
 
   return (
-    <div className="grid justify-items-end gap-2">
+    <div className="grid gap-2 sm:justify-items-end">
       {confirming ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="text-sm">Excluir o experimento e as atribuições? As vagas ficam.</span>
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <span className="t-small">Excluir o experimento e as atribuições? As vagas ficam.</span>
           <Button variant="destructive" size="sm" disabled={busy} onClick={remove}>
             Excluir
           </Button>
@@ -66,23 +67,24 @@ export function ExperimentActions({ id, status }: { id: number; status: Experime
       ) : (
         <div className="flex gap-2">
           <Button variant="outline" size="sm" disabled={busy} onClick={toggleStatus}>
-            {status === 'active' ? 'Encerrar' : 'Reabrir'}
+            {status === 'active' ? 'Encerrar experimento' : 'Reabrir'}
           </Button>
-          <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(true)}>
+          <Button
+            variant="destructive"
+            size="sm"
+            disabled={busy}
+            onClick={() => setConfirming(true)}
+          >
             Excluir
           </Button>
         </div>
       )}
       {status === 'active' && !confirming && (
-        <p className="max-w-64 text-right text-xs text-muted-foreground">
+        <p className="max-w-64 text-xs sm:text-right text-muted-foreground">
           Encerre quando parar de se candidatar com ele. Os resultados continuam sendo atualizados.
         </p>
       )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormAlert>{error}</FormAlert>}
     </div>
   );
 }

@@ -34,6 +34,7 @@ O mapeamento para o shadcn: `muted`, `secondary` e `accent` = `--sunken`; `popov
 
 - `StatusPill` / `FlagPill` (`components/status-pill.tsx`): o status é uma pill preenchida com um ponto, para que a cor nunca seja a única pista, e vem sempre primeiro. As flags têm só contorno: tracejado para "Sem resposta", vermelhão contínuo para "Prazo vencido". Elas vêm depois do status e podem acumular. A linha da tabela não muda de cor.
 - `Ribbon` (`components/ribbon.tsx`): a fita. Tem só dois usos: o item ativo da navegação (`app-nav.tsx`) e a linha aberta da tabela.
+- `SectionCard` (`components/section-card.tsx`): card com cabeçalho separado por uma linha (título, descrição e ação). Usado em importação, experimentos e configurações.
 - `FormAlert`: aviso inline (erro em `shu-soft`, informação em `primary-soft`). O erro de um campo fica embaixo do campo, e o erro de uma ação fica acima do formulário. Erro nunca vira toast.
 
 ## Voz
@@ -47,7 +48,7 @@ pt-BR, tratando por "você", sem "!". Um erro diz o que aconteceu e o que fazer 
 | Tokens, primitivos `ui/*`, shell (wordmark e nav com fita) | Feito |
 | `/login`, `/signup` | Feito |
 | `/` (candidaturas) | Feito, com as diferenças abaixo |
-| `/import`, `/experiments`, `/settings` | Já herdam os tokens e os primitivos. O layout de cada tela ainda não segue o PDF |
+| `/import`, `/experiments`, `/experiments/[id]`, `/settings` | Feito, com as diferenças abaixo |
 | Tema escuro | Tokens prontos, falta o seletor |
 
 Diferenças entre `/` e o mock. Vale o PRD até alguém decidir mudar:
@@ -56,3 +57,10 @@ Diferenças entre `/` e o mock. Vale o PRD até alguém decidir mudar:
 - **Subtítulo** "38 candidaturas · 10 em andamento": depende das mesmas contagens, então ainda não existe.
 - **Detalhe da linha:** "Mudar status" continua como o formulário inline do RF07 (select, anotação e salvar), em vez de um menu. "Editar" e "Excluir" ainda não existem na UI.
 - **Timeline:** mostra o tempo relativo com a data exata no hover, e o ícone do ator, como pede o PRD. O mock mostra a data absoluta.
+
+Diferenças nas outras telas, pelo mesmo motivo:
+
+- **`/import`:** no modo "Texto" o link continua obrigatório, porque é ele que evita vagas repetidas. O formulário não tem "Salário" nem "Descrição", que não existem no `JobData` (o salário vai para as notas), e tem "Contatos" (RF12). "Cancelar" volta à primeira etapa e mantém o que foi digitado; "Importar outra" limpa tudo.
+- **`/experiments`:** o mock só mostra um experimento aberto, então a lista usa cards no mesmo estilo. "Novo" abre o formulário em `/experiments?new=1`.
+- **`/experiments/[id]`:** não há "Editar", porque a UI ainda não edita experimentos, e há "Excluir". A tabela mostra também a contagem (`7/24 · 29%`) e as linhas "Sem resposta (parada)" e "Ainda não enviadas". O aviso de amostra pequena segue a regra do RF14 (menos de 10 respostas no total), não os 30 por variante do mock.
+- **`/settings`:** a pill diz "Chave validada", porque a chave só é conferida ao salvar. "Importar pelo navegador" e "Chaves do MCP" não estão no mock e seguem o mesmo card.

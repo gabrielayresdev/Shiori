@@ -1,21 +1,40 @@
 import { CalendarX2, Clock } from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { ExperimentStatus } from '@/lib/experiments';
 import type { Status } from '@/lib/job-data';
-import { EXPIRED_LABEL, STALE_LABEL, STATUS_LABEL, STATUS_PILL_CLASS } from '@/lib/labels';
+import {
+  EXPERIMENT_STATUS_LABEL,
+  EXPIRED_LABEL,
+  STALE_LABEL,
+  STATUS_LABEL,
+  STATUS_PILL_CLASS,
+} from '@/lib/labels';
 import { cn } from '@/lib/utils';
 
-// Status is a filled pill with a dot, so color is never the only cue.
-export function StatusPill({ status, className }: { status: Status; className?: string }) {
+// A filled pill with a dot, so color is never the only cue.
+export function Pill({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <span
       className={cn(
         'inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium whitespace-nowrap',
-        STATUS_PILL_CLASS[status],
         className,
       )}
     >
       <span aria-hidden className="size-1.5 rounded-full bg-current" />
-      {STATUS_LABEL[status]}
+      {children}
     </span>
+  );
+}
+
+export function StatusPill({ status, className }: { status: Status; className?: string }) {
+  return <Pill className={cn(STATUS_PILL_CLASS[status], className)}>{STATUS_LABEL[status]}</Pill>;
+}
+
+export function ExperimentPill({ status }: { status: ExperimentStatus }) {
+  return (
+    <Pill className={STATUS_PILL_CLASS[status === 'active' ? 'offer' : 'saved']}>
+      {EXPERIMENT_STATUS_LABEL[status]}
+    </Pill>
   );
 }
 

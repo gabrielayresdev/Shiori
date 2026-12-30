@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { CopyButton } from '@/components/copy-button';
+import { FormAlert } from '@/components/form-alert';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, relativeTime } from '@/lib/format';
@@ -110,12 +111,13 @@ export function McpKeysCard({ serverUrl, keys, now }: Props) {
           hint="O nome aparece no histórico das vagas salvas com esta chave."
           {...register('name')}
         />
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <Button type="submit" disabled={isSubmitting} className="justify-self-start">
+        {error && <FormAlert>{error}</FormAlert>}
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={isSubmitting}
+          className="justify-self-end"
+        >
           {isSubmitting ? 'Criando…' : 'Criar chave'}
         </Button>
       </form>
@@ -195,7 +197,7 @@ function McpKeyRow({ mcpKey, now }: { mcpKey: McpKey; now: number }) {
       </div>
       {confirming && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm">
+          <span className="t-small">
             Revogar a chave? Os clientes que a usam param de funcionar na hora.
           </span>
           <Button variant="destructive" size="sm" disabled={busy} onClick={revoke}>
@@ -214,11 +216,7 @@ function McpKeyRow({ mcpKey, now }: { mcpKey: McpKey; now: number }) {
           </Button>
         </div>
       )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <FormAlert>{error}</FormAlert>}
     </li>
   );
 }
