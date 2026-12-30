@@ -36,10 +36,12 @@ type Props = {
   // The job text sent to the LLM, saved with the application.
   rawText?: string;
   onCancel: () => void;
+  // So the parent can block leaving the form while a save is running.
+  onSavingChange: (saving: boolean) => void;
   onDuplicate: (applicationId: number, archived: boolean) => void;
 };
 
-export function JobForm({ url, initial, rawText, onCancel, onDuplicate }: Props) {
+export function JobForm({ url, initial, rawText, onCancel, onSavingChange, onDuplicate }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const {
@@ -104,8 +106,17 @@ export function JobForm({ url, initial, rawText, onCancel, onDuplicate }: Props)
     window.location.assign(applicationHref(json.id));
   }
 
+  async function save(values: FormValues) {
+    onSavingChange(true);
+    try {
+      await onSubmit(values);
+    } finally {
+      onSavingChange(false);
+    }
+  }
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
+    <form onSubmit={handleSubmit(save)} className="grid gap-4" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField id="title" label="Cargo" error={errors.title?.message} {...register('title')} />
         <FormField

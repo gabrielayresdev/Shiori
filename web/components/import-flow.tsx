@@ -44,6 +44,7 @@ export function ImportFlow() {
   const [pastedText, setPastedText] = useState('');
   const [source, setSource] = useState<Source>('link');
   const [state, setState] = useState<State>({ kind: 'input' });
+  const [saving, setSaving] = useState(false);
   const handoffRead = useRef(false);
   const request = useRef<AbortController>(undefined);
 
@@ -166,17 +167,24 @@ export function ImportFlow() {
 
       {state.kind === 'input' && (
         <form onSubmit={onSubmit} className="grid gap-4 rounded-xl border bg-card p-5">
-          <div
-            role="group"
-            aria-label="Origem"
-            className="inline-flex gap-0.5 justify-self-start rounded-xl bg-sunken p-[3px]"
-          >
-            <SourceButton active={source === 'link'} onClick={() => setSource('link')}>
-              Link
-            </SourceButton>
-            <SourceButton active={source === 'text'} onClick={() => setSource('text')}>
-              Texto
-            </SourceButton>
+          <div className="flex items-center justify-between gap-3">
+            <div
+              role="group"
+              aria-label="Origem"
+              className="inline-flex gap-0.5 rounded-xl bg-sunken p-[3px]"
+            >
+              <SourceButton active={source === 'link'} onClick={() => setSource('link')}>
+                Link
+              </SourceButton>
+              <SourceButton active={source === 'text'} onClick={() => setSource('text')}>
+                Texto
+              </SourceButton>
+            </div>
+            {(state.notice || pastedText) && (
+              <Button type="button" variant="ghost" size="sm" onClick={startOver}>
+                Importar outra
+              </Button>
+            )}
           </div>
 
           {state.notice && <ImportNotice notice={state.notice} />}
@@ -240,7 +248,7 @@ export function ImportFlow() {
         <SectionCard
           title={state.kind === 'review' ? 'Revise os dados' : 'Preencha os dados'}
           action={
-            <Button type="button" variant="ghost" size="sm" onClick={startOver}>
+            <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={startOver}>
               Importar outra
             </Button>
           }
@@ -259,6 +267,7 @@ export function ImportFlow() {
               initial={state.kind === 'review' ? state.data : null}
               rawText={state.text}
               onCancel={backToInput}
+              onSavingChange={setSaving}
               onDuplicate={(applicationId, archived) =>
                 showNotice({ kind: 'duplicate', applicationId, archived })
               }
