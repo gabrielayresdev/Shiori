@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 export default function AppError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <section className="grid justify-items-start gap-3 p-4">
-      <h1 className="text-xl font-semibold">Algo deu errado</h1>
+      <h1 className="t-h1">Algo deu errado</h1>
       <p className="text-muted-foreground">
         Não foi possível carregar esta página. O servidor pode estar indisponível.
       </p>

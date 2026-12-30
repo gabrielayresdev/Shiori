@@ -1,30 +1,21 @@
 'use client';
 
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ExperimentForm } from '@/components/experiment-form';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionCard } from '@/components/section-card';
 
-// "Novo experimento" button that opens the form in place.
+// The create form, open while the URL is /experiments?new=1, so that the
+// experiment page can link straight to it.
 export function NewExperiment() {
-  const [open, setOpen] = useState(false);
-  if (!open) {
-    return (
-      <Button className="justify-self-start" onClick={() => setOpen(true)}>
-        <Plus />
-        Novo experimento
-      </Button>
-    );
-  }
+  const router = useRouter();
   return (
-    <Card className="max-w-2xl">
-      <CardHeader>
-        <CardTitle>Novo experimento</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ExperimentForm onDone={() => setOpen(false)} />
-      </CardContent>
-    </Card>
+    <SectionCard title="Novo experimento" className="max-w-2xl">
+      <ExperimentForm
+        onDone={() => {
+          // The request may finish after the user has left this page.
+          if (window.location.pathname === '/experiments') router.replace('/experiments');
+        }}
+      />
+    </SectionCard>
   );
 }
